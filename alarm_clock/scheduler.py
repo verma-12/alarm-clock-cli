@@ -52,3 +52,18 @@ def _ring(store: AlarmStore, alarm: Alarm, now: datetime) -> None:
     play_alert(banner)
     print("Dismissed. (one trigger per minute per alarm)")
     sys.stdout.flush()
+
+
+def run_demo(seconds: int, label: str) -> None:
+    """Ring once after a countdown — validates audio path without waiting for clock time."""
+    print(f"Demo alarm in {seconds}s — {label!r}. Press Ctrl+C to cancel.")
+    try:
+        for remaining in range(seconds, 0, -1):
+            print(f"  {remaining}...", flush=True)
+            time.sleep(1)
+    except KeyboardInterrupt:
+        print("\nCancelled.")
+        return
+    print(f"\n*** DEMO ALARM — {label} ***")
+    play_alert(label or "Demo")
+    print("Done.")

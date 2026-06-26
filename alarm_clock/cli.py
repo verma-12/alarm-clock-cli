@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from alarm_clock.models import Alarm, parse_days, parse_time
-from alarm_clock.scheduler import list_alarms, run_loop
+from alarm_clock.scheduler import list_alarms, run_demo, run_loop
 from alarm_clock.storage import AlarmStore
 
 
@@ -46,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
     disable.add_argument("id")
 
     sub.add_parser("run", help="Run the alarm scheduler (foreground, Ctrl+C to stop)")
+
+    demo = sub.add_parser("demo", help="Ring a test alarm after N seconds (manual QA / demo)")
+    demo.add_argument("--seconds", type=int, default=5, help="Seconds until alert (default: 5)")
+    demo.add_argument("--label", default="Demo alarm", help="Label shown when ringing")
 
     return parser
 
@@ -90,6 +94,13 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "run":
             run_loop(store)
+            return 0
+
+        if args.command == "demo":
+            if args.seconds < 1:
+                print("Error: --seconds must be at least 1", file=sys.stderr)
+                return 1
+            run_demo(args.seconds, args.label.strip())
             return 0
 
     except ValueError as exc:

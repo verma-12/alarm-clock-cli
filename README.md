@@ -1,74 +1,76 @@
 # Alarm Clock CLI
 
-A small **Python CLI alarm clock** — no web UI, no database. Set alarms from the terminal, run a foreground scheduler, and get alerted when they fire.
+**Take-home:** Python CLI alarm clock — no web UI, no database.
 
-Built as a take-home exercise focused on **problem definition, engineering tradeoffs, and validation** — not feature count.
+This submission prioritizes **how the problem was defined, how AI was directed, and how the result was validated** — not feature count.
+
+| Document | Purpose |
+|----------|---------|
+| [DESIGN.md](./DESIGN.md) | Requirements + architecture **before coding** |
+| [AI_USAGE.md](./AI_USAGE.md) | Precise AI workflow — what I asked, kept, and rejected |
 
 ## Quick start
 
 ```bash
+git clone https://github.com/verma-12/alarm-clock-cli.git
 cd alarm-clock-cli
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Set an alarm 1–2 minutes from now (use your local time)
+# Verify alert path in 5 seconds (good for demo)
+python -m alarm_clock demo --seconds 5 --label "Test alarm"
+
+# Normal usage
 python -m alarm_clock add 07:30 --label "Wake up"
 python -m alarm_clock add 18:00 --days mon tue wed thu fri --label "Standup"
 python -m alarm_clock list
-
-# Run the scheduler (leave this terminal open)
-python -m alarm_clock run
+python -m alarm_clock run          # leave terminal open; Ctrl+C to stop
 ```
 
-Or after install: `alarm-clock add 07:30 --label "Wake up"`
-
-**Storage:** alarms saved to `~/.alarm-clock/alarms.json` (override with `--store /path/to/file.json`).
+**Storage:** `~/.alarm-clock/alarms.json` (override with `--store path.json` for tests)
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `add HH:MM [--label TEXT] [--days mon tue ...] [--once]` | Create alarm |
-| `list` | Show all alarms |
+| `add HH:MM [--label] [--days mon ...] [--once]` | Create alarm |
+| `list` | Show alarms |
 | `remove ID` | Delete alarm |
-| `enable ID` / `disable ID` | Toggle alarm |
-| `run` | Foreground scheduler — rings at alarm time |
+| `enable ID` / `disable ID` | Toggle |
+| `run` | Foreground scheduler |
+| `demo [--seconds 5] [--label]` | Ring once after N seconds — validates alert without waiting for clock time |
 
-## Design decisions (summary)
-
-See [AI_USAGE.md](./AI_USAGE.md) for how AI was used to refine requirements and the full decision log.
+## Key decisions
 
 | Decision | Choice | Why |
 |----------|--------|-----|
-| Persistence | JSON file | Meets “no database”; simple to inspect and test |
-| Scheduler | Foreground `run` loop | Honest CLI tool — no background daemon complexity in 2–3 hrs |
-| Repeat | Optional weekdays | Covers daily + work-week without cron |
-| One-shot | `--once` flag | Meeting reminders vs recurring wake alarms |
-| Alert | Terminal bell + macOS `afplay` | Works headless; audible on Mac without extra deps |
+| Persistence | JSON file | Spec: no database; easy to inspect |
+| Scheduler | Foreground `run` | Honest CLI; demo-friendly; no daemon setup |
+| Dependencies | stdlib only (runtime) | Small, readable, no install friction |
+| Tests | `should_fire` + storage + CLI smoke | Tests highest-risk logic, not argparse strings |
+| `demo` | 5-second test ring | Proves end-to-end without waiting until 07:30 |
 
 ## Test
 
 ```bash
-pip install -e ".[dev]"
 pytest -q
 ```
 
-## Submission checklist (BTR Group)
+## Submit to BTR Group
 
 Email **akanksha@btr.group** within 24 hours:
 
-1. **GitHub repo** (this project + README)
-2. **Screen recording** with narration of your build process
-3. **CV**
+1. GitHub: https://github.com/verma-12/alarm-clock-cli  
+2. Screen recording (narrated process — see below)  
+3. CV  
 
 **Subject:** `Senior Software Engineer- Pankaj Verma`
 
-## Demo script for screen recording (~5 min)
+## Screen recording script (~5 min)
 
-1. Show README + AI_USAGE.md — how you defined the problem with AI
-2. Run `pytest -q` — show tests pass
-3. `alarm-clock add` for a time 1–2 minutes ahead
-4. `alarm-clock list`
-5. `alarm-clock run` — wait for alarm, show sound + message
-6. Show `~/.alarm-clock/alarms.json`
+1. **DESIGN.md** — “Here’s how I scoped MVP before coding”  
+2. **AI_USAGE.md** — “Here’s exactly what I asked AI vs what I rejected”  
+3. `pytest -q`  
+4. `python -m alarm_clock demo --seconds 5`  
+5. `add` / `list` / show `~/.alarm-clock/alarms.json`  
+6. Optional: `run` with alarm 1–2 min ahead

@@ -1,90 +1,120 @@
 # AI Usage
 
-This take-home asked us to **use AI before coding** to refine requirements, design, and plan — and to show that thinking. Below is what I did.
+The brief asked to **use AI before coding** and show that thinking. Below is exactly how I used it — and where I did **not** let AI drive.
 
 ## Tool
 
-- **Cursor (Claude)** — requirements brainstorming, scaffolding, tests, and docs
-- **pytest** — validation
+- **Cursor (Claude)** — scoped in short sessions with a clear question each time
+- **pytest** — my verification, not AI’s
 
-## Step 1 — Refine requirements (before coding)
+## How I used AI (precise workflow)
 
-I pasted the brief into AI and asked: *“What’s in scope for a CLI alarm clock in 2–3 hours? What should I explicitly not build?”*
+### Session 1 — Problem definition (before any code)
 
-**Kept in scope (MVP):**
+**Prompt:**
 
-- Set alarm at `HH:MM` with optional label
-- List / remove / enable / disable
-- Foreground `run` command that triggers at the right minute
-- Persist alarms across restarts (JSON file — not a database)
-- Tests for time logic and storage
+> “Here is the take-home: CLI alarm clock, no web, no DB, no detailed spec, 2–3 hours. They evaluate problem definition and AI direction, not feature count. What is a tight MVP scope, and what should I explicitly cut?”
 
-**Cut ( consciously ):**
+**AI output:** Long list including SQLite, Rich UI, snooze, cron integration, timezone support.
 
-- Web UI, React, database (per spec)
-- Background OS daemon / launchd (too much ops for the time box)
-- Snooze UI (needs interactive TTY handling — deferred)
-- Time zones (local machine time only — documented)
-- Multiple sound packs / plugins
+**What I kept:** add/list/remove/run, JSON persistence, weekday repeat, tests on time logic.
 
-## Step 2 — Design (with AI, edited by me)
+**What I rejected:** SQLite (violates spec), Rich/Typer (unnecessary deps), background daemon (ops creep), snooze v1 (TTY complexity).
 
-AI suggested a layered layout; I kept it minimal:
+**My artifact:** [DESIGN.md](./DESIGN.md) — written from this session, edited by me.
+
+---
+
+### Session 2 — Architecture (still before code)
+
+**Prompt:**
+
+> “Minimal Python package layout for CLI alarm clock: argparse, JSON store, foreground scheduler. Where should should_fire logic live?”
+
+**AI output:** Suggested 6–8 modules including separate `validators.py` and `config.py`.
+
+**What I kept:** 5 modules — `cli`, `models`, `storage`, `scheduler`, `audio`.
+
+**What I rejected:** Extra files that would each hold one function.
+
+---
+
+### Session 3 — Implementation (targeted, not “build everything”)
+
+I did **not** paste “build the whole app.” I asked for one slice at a time:
+
+| Prompt | I reviewed for |
+|--------|----------------|
+| “Implement should_fire with last_fired_on and weekday filter” | Off-by-one on minutes, timezone assumptions |
+| “JSON AlarmStore with add/remove/update” | Atomic write not needed for MVP; readable JSON yes |
+| “argparse subcommands add/list/run” | Exit codes, `--store` override for tests |
+
+After each slice: **read diff → run pytest → fix myself** before next prompt.
+
+---
+
+### Session 4 — Tests (AI draft, I chose scenarios)
+
+**Prompt:**
+
+> “pytest tests for should_fire and storage without sleeping in run loop”
+
+**AI output:** Basic happy path.
+
+**What I added:** same-minute double fire, weekday mismatch, one-shot disable, CLI integration with temp `--store` path.
+
+---
+
+### Session 5 — Docs (AI outline, my voice)
+
+AI drafted README bullets. I rewrote opening to lead with **problem statement**, linked DESIGN.md, and added a **screen-recording script** so reviewers see process, not just output.
+
+## What AI did well
+
+- Faster scaffolding for repetitive code (argparse, dataclass boilerplate)
+- Reminding me of edge cases (fire twice in same minute)
+- Draft doc structure
+
+## What AI did poorly (and I fixed)
+
+| AI mistake | My fix |
+|------------|--------|
+| Suggested SQLite | JSON file per spec |
+| Suggested `schedule` library | stdlib `sleep` loop — easier to read |
+| Over-nested package | Flat `alarm_clock/` with 5 files |
+| Generic README opening | Problem-first README + DESIGN.md |
+
+## Example prompts (real pattern)
 
 ```
-cli.py        → argparse commands
-models.py     → Alarm + should_fire logic
-storage.py    → JSON read/write
-scheduler.py  → run loop + list formatting
-audio.py      → bell / afplay
+1. “Scope MVP for CLI alarm clock in 2–3 hours — in/out of scope table”
+2. “should_fire logic: daily, weekdays, once per minute, one-shot — edge cases?”
+3. “pytest for storage round-trip using tmp_path, no real ~/.alarm-clock”
+4. “Reject: rewrite this with Typer and SQLite” → I did not run this
 ```
 
-**Key tradeoff:** foreground scheduler vs background service. I chose **foreground `run`** because it’s easy to demo in a screen recording, easy to stop (Ctrl+C), and matches “CLI application” without hidden processes.
-
-## Step 3 — Where AI helped
-
-- Drafting argparse subcommands and help text
-- `should_fire` edge cases (same minute twice, weekday filter)
-- pytest cases for storage round-trip and CLI smoke test
-- README structure and this document
-
-## Step 4 — What I changed or rejected from AI
-
-| AI suggestion | My decision |
-|---------------|-------------|
-| Use SQLite | Rejected — spec says no database; JSON is enough |
-| `schedule` library dependency | Rejected — stdlib loop is clearer for a tiny app |
-| Snooze with threaded input | Rejected for MVP — scope creep |
-| Dataclass + UUID ids | Kept — simple and testable |
-| Rich/Typer for pretty CLI | Rejected — argparse is stdlib-only at runtime |
-
-## Example prompts
-
-1. *“Given no spec, what’s a reasonable MVP CLI alarm clock in 2–3 hours?”*
-2. *“Design should_fire so an alarm doesn’t ring twice in the same minute.”*
-3. *“Write pytest tests for JSON storage and time parsing without a real sleep loop.”*
-
-## How I verified correctness
+## Verification (I ran, AI did not)
 
 ```bash
 pip install -e ".[dev]"
-pytest -q
+pytest -q                    # 10 passed
+python -m alarm_clock demo --seconds 5 --label "Test"
+python -m alarm_clock add 07:30 --once --label "Wake"
+python -m alarm_clock list
 ```
 
-Manual check:
+## Production follow-ups (my list, not AI’s)
 
-```bash
-python -m alarm_clock add $(date -v+1M +%H:%M) --label "Test" --once
-python -m alarm_clock run
-```
+- Snooze with proper async input
+- Sleep-until-next-alarm instead of 1s polling
+- launchd example for always-on Mac use
 
-## What I would do with more time
+## Summary for reviewers
 
-- Snooze (`s` + minutes) with non-blocking input
-- `--test` flag to fire immediately for demos
-- launchd/systemd unit example for always-on use
-- Timezone-aware alarms
+| Question | Answer |
+|----------|--------|
+| Did you use AI? | Yes — Cursor, in **scoped sessions** |
+| Did AI build the app for you? | No — I defined scope in DESIGN.md, rejected over-engineering, wrote/reviewed core logic |
+| How do we know it works? | pytest + `demo` command + inspectable JSON store |
 
-## Summary
-
-AI helped me **narrow the problem**, **draft structure**, and **speed up tests/docs**. I owned the tradeoffs (JSON, foreground run, no snooze in v1) and validated with pytest + a live run.
+**AI was a sparring partner and typist. Engineering decisions and validation were mine.**

@@ -80,3 +80,12 @@ def test_cli_add_and_list(tmp_path: Path, capsys):
     assert "Wake" in out
     data = json.loads(store_path.read_text())
     assert data[0]["time"] == "07:30"
+
+
+def test_demo_command(capsys):
+    from alarm_clock.cli import main
+
+    assert main(["demo", "--seconds", "1", "--label", "Quick"]) == 0
+    out = capsys.readouterr().out
+    assert "DEMO ALARM" in out
+    assert "Quick" in out
