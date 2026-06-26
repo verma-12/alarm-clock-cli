@@ -41,7 +41,7 @@ def test_should_not_fire_same_minute_twice():
 
 def test_should_respect_weekday_filter():
     alarm = Alarm(time="07:30", days=["mon"], id="a1")
-    tuesday = datetime(2026, 6, 24, 7, 30, 0)  # Tuesday
+    tuesday = datetime(2026, 6, 24, 7, 30, 0)  # Wednesday — not Monday
     assert alarm.should_fire(tuesday) is False
 
 
